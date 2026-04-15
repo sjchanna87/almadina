@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Al Madina Warehouse — Invoice App</title>
+<style>
+:root{
+  --green:#1fa67a;
+  --green-dark:#15855f;
+  --white:#ffffff;
+  --muted:#f3f7f4;
+  --card-shadow:0 6px 18px rgba(0,0,0,0.08);
+  font-family:Inter, system-ui, -apple-system, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,var(--muted),#fff);color:#063;}
+.landing{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px}
+.card{background:var(--white);border-radius:14px;box-shadow:var(--card-shadow);overflow:hidden;display:flex;max-width:1000px;width:100%}
+.left{flex:1;padding:36px 40px;background:linear-gradient(180deg,var(--green),var(--green-dark));color:var(--white);display:flex;flex-direction:column;justify-content:center}
+.left h1{margin:0;font-size:34px;letter-spacing:0.6px}
+.enter-btn{margin-top:22px;padding:12px 18px;border-radius:8px;background:var(--white);color:var(--green-dark);font-weight:600;border:none;cursor:pointer}
+
+.app{display:flex;min-height:80vh;margin:24px auto;max-width:1200px;background:var(--white);border-radius:10px;box-shadow:var(--card-shadow);overflow:hidden}
+.sidebar{width:220px;background:linear-gradient(180deg,var(--green),#2aa77f);color:var(--white);padding:18px}
+.sidebar .logo{font-weight:700;font-size:18px;margin-bottom:18px}
+.nav{display:flex;flex-direction:column;gap:10px}
+.nav button{background:transparent;border:0;color:var(--white);text-align:left;padding:10px;border-radius:8px;cursor:pointer;font-weight:600}
+.nav button.active{background:rgba(255,255,255,0.12)}
+
+.content{flex:1;padding:20px 26px}
+.page{margin-top:18px}
+input,textarea,select{padding:8px 10px;border-radius:6px;border:1px solid #dfeee7;width:100%;font-size:14px}
+textarea{min-height:80px;resize:vertical}
+button.btn{background:var(--green);color:var(--white);border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+button.btn:hover{background:var(--green-dark)}
+
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:middle}
+th{font-weight:700;color:#2b6b55;background:#f1f5f3}
+.order-header{background:#f1f5f3;padding:18px 22px;border-radius:8px;margin-bottom:18px;font-size:20px;font-weight:600}
+.order-form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.total-box{background:#f1f5f3;padding:12px;border-radius:8px;text-align:center;font-size:18px;font-weight:600;float:right;width:200px;margin-top:10px}
+
+footer{padding:14px;text-align:center;color:#6b6b6b;font-size:13px}
+
+/* Print/A4 & A5 with orientation styles */
+@media print {
+  body * {visibility:hidden;}
+  #printArea, #printArea * {visibility:visible;}
+  #printArea {position:absolute;left:0;top:0;width:100%;padding:10mm;box-sizing:border-box;color:#000;}
+  .no-print{display:none;}
+  table{font-size:11px}
+  #printArea { color:#000 !important; }
+  #printArea th, #printArea td { color:#000 !important; }
+}
+
+/* compact print table */
+.print-table { width:100%; border-collapse:collapse; }
+.print-table th, .print-table td { border:1px solid #888; padding:6px; font-size:11px; }
+
+.inline-input { width:100%; border:0; background:transparent; font-size:13px; padding:2px; color:#000; }
+.inline-input:focus { outline:1px dotted var(--green-dark); background:#fff; }
+.center { text-align:center; }
+.right { text-align:right; }
+
+.small { font-size:13px; color:#333; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+
+.delete-btn { background:#d9534f; color:#fff; border:0; padding:6px 8px; border-radius:6px; cursor:pointer; }
+
+</style>
+</head>
+<body>
+
+<div class="landing" id="landing">
+  <div class="card">
+    <div class="left">
+      <h1>WELCOME TO AL MADINA WAREHOUSE</h1>
+      <button class="enter-btn" id="enterBtn">ENTER WEBSITE</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <div class="sidebar">
+    <div class="logo">AL MADINA WAREHOUSE</div>
+    <div class="nav">
+      <button id="nav-invoice" class="active">Invoice</button>
+      <button id="nav-products">Products</button>
+      <button id="nav-customers">Customers</button>
+      <button id="nav-saved">Saved Invoices</button>
+<button id="backupBtn">⬇️ Backup Data</button>
+<button id="importBtn">⬆️ Import Data</button>
+<input type="file" id="importFile" accept=".json" style="display:none">
+
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- INVOICE PAGE -->
+    <div class="page" id="page-invoice">
+      <div class="order-header">Create New Invoice</div>
+
+      <div class="order-form">
+        <div><label>Invoice No</label><input id="invoiceNumber" placeholder="Enter Invoice No"></div>
+        <div><label>Date</label><input id="invoiceDate" type="date"></div>
+        <div><label>Customer</label><select id="invoiceCustomer"><option value="">Select Customer</option></select></div>
+        <div><label>City</label><input id="invoiceCity" placeholder="City" readonly></div>
+        <div><label>Phone</label><input id="invoicePhone" placeholder="Phone" readonly></div>
+        <div><label>Collected By</label><input id="invoiceCollector" placeholder="Collected By"></div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label class="small">Paste items (one per line). Format: Description, Rate, Qty, Total (comma or tab separated). Leading S.No is ignored if present.</label>
+        <textarea id="bulkPaste" placeholder="Paste lines here... Example: TIKTOK 92PG SQ 20X30 MODEL COPY,38,540,20520"></textarea>
+        <div style="margin-top:6px;display:flex;gap:8px">
+          <button class="btn" id="parseBulk">Paste → Add Items</button>
+          <button class="btn" id="clearBulk" style="background:#d9534f">Clear Paste</button>
+        </div>
+      </div>
+
+      <table id="invoiceTable">
+        <thead><tr><th style="width:40px">S.No</th><th>Description</th><th style="width:80px">Rate</th><th style="width:60px">Qty</th><th style="width:90px">Total</th><th style="width:60px"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="manualProductName" placeholder="Product Description" style="width:320px">
+          <input type="number" id="manualProductRate" placeholder="Rate" style="width:90px">
+          <input type="number" id="manualProductQty" placeholder="Qty" style="width:80px">
+          <button class="btn" id="addToInvoice">Add</button>
+        </div>
+        <div class="total-box">Total : <span id="total">0.00</span></div>
+      </div>
+
+      <div style="margin-top:18px;text-align:right;display:flex;gap:8px;align-items:center;justify-content:flex-end">
+        <select id="printSize">
+          <option value="A4-portrait">A4 Portrait</option>
+          <option value="A4-landscape">A4 Landscape</option>
+          <option value="A5-portrait">A5 Portrait</option>
+          <option value="A5-landscape">A5 Landscape</option>
+        </select>
+        <button class="btn" id="saveInvoice">💾 Save Invoice</button>
+        <button class="btn" id="printInvoice">🖨 Print</button>
+      </div>
+    </div>
+
+    <!-- PRODUCTS PAGE -->
+    <div class="page" id="page-products" style="display:none">
+      <h3>Products</h3>
+      <div class="grid-3" style="margin-bottom:8px">
+        <input id="newProductName" placeholder="Product Name">
+        <input id="newProductRate" placeholder="Rate" type="number">
+        <button class="btn" id="addProductBtn">Add Product</button>
+      </div>
+      <table id="productTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Rate</th>
+            <th>Edit</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- CUSTOMERS PAGE -->
+    <div class="page" id="page-customers" style="display:none">
+      <h3>Customers</h3>
+      <div class="grid-4" style="margin-bottom:8px">
+        <input id="newCustomerName" placeholder="Name">
+        <input id="newCustomerCity" placeholder="City">
+        <input id="newCustomerPhone" placeholder="Phone">
+        <button class="btn" id="addCustomerBtn">Add Customer</button>
+      </div>
+      <table id="customerTable"><thead><tr><th>#</th><th>Name</th><th>City</th><th>Phone</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <!-- SAVED INVOICES PAGE -->
+    <div class="page" id="page-saved" style="display:none">
+      <h3>Saved Invoices</h3>
+      <div class="grid-4" style="margin-bottom:10px">
+        <input id="searchCustomer" placeholder="Customer Name">
+        <input id="searchCity" placeholder="City">
+        <input type="date" id="searchFrom">
+        <input type="date" id="searchTo">
+        <button class="btn" id="searchInvoices">Search</button>
+        <button class="btn" id="clearSearch" style="background:#d9534f">Clear</button>
+      </div>
+      <table id="savedTable"><thead><tr><th>#</th><th>Invoice No</th><th>Date</th><th>Customer</th><th>Total</th><th>Preview</th><th>Edit</th><th>Delete</th></tr></thead><tbody></tbody></table>
+      <div class="total-box" id="savedTotalBox">Total : 0.00</div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" style="display:none;"></div>
+
+<footer class="no-print">Made for Al Madina Warehouse — Simple Invoice App</footer>
+
+<script>
+// -------------------- JS CODE --------------------
+const $ = id => document.getElementById(id);
+// --- DEFAULT PRODUCT LIST (401 items) ---
+const defaultProducts = [
+  { name: "TIKTOK 92PG SQ 20X30 MODEL COPY", rate: 38 },
+  { name: "TIKTOK 100PG MODEL COPY", rate: 42 },
+  { name: "CLASSIC REGISTER 200PG", rate: 155 },
+  { name: "SCHOOL NOTEBOOK SMALL", rate: 22 },
+  
+];
+
+const state = {
+  products: JSON.parse(localStorage.getItem('am_products')||'[]'),
+  customers: JSON.parse(localStorage.getItem('am_customers')||'[]'),
+  invoices: JSON.parse(localStorage.getItem('am_invoices')||'[]'),
+  invoiceItems: []
+};
+// ------------------ Initial Product List ------------------
+if(state.products.length === 0){  // Agar localStorage me pehle se products nahi hain
+  const products = [
+  {name: "WHATSAPP 100PG SLM MODEL COPY", rate: 35},
+  { name: "BUDGET 144PG SMALL REGISTER", rate: 60.0 },
+  { name: "BUDGET 200PG SMALL REGISTER", rate: 65.0 },
+  { name: "BUDGET 300PG SMALL REGISTER", rate: 90.0 },
+  { name: "BUDGET 400PG SMALL REGISTER", rate: 115.0 },
+  { name: "BUDGET 200PG LARGE REGISTER", rate: 120.0 },
+  { name: "BUDGET 300PG LARGE REGISTER", rate: 170.0 },
+  { name: "BUDGET 400PG LARGE REGISTER", rate: 220.0 },
+  { name: "80PG SL SMALL GHATTA COPY", rate: 16 },
+  { name: "80PG 4L SMALL GHATTA COPY", rate: 16 },
+  { name: "80PG SQ SMALL GHATTA COPY", rate: 16 },
+  { name: "80PG 3L SMALL GHATTA COPY", rate: 16 },
+  { name: "80PG SLM SMALL GHATTA COPY", rate: 18 },
+  { name: "80PG 4LM SMALL GHATTA COPY", rate: 18 },
+  { name: "80PG 3LM SMALL GHATTA COPY", rate: 18 },
+  { name: "200PG SL SMALL GHATTA COPY", rate: 35 },
+  { name: "200PG 4L SMALL GHATTA COPY", rate: 35 },
+  { name: "200PG SQ SMALL GHATTA COPY", rate: 35 },
+  { name: "200PG SLM SMALL GHATTA COPY", rate: 40 },
+  { name: "200PG 4LM SMALL GHATTA COPY", rate: 40 },
+  { name: "200PG 3LM SMALL GHATTA COPY", rate: 40 },
+  { name: "300PG SL SMALL GHATTA COPY", rate: 50 },
+  { name: "300PG 4L SMALL GHATTA COPY", rate: 50 },
+  { name: "300PG SQ SMALL GATTA COPY", rate: 50 },
+  { name: "300PG SLM SMALL GATTA COPY", rate: 55 },
+  { name: "300PG 4LM SMALL GATTA COPY", rate: 55 },
+  { name: "300PG 3LM SMALL GATTA COPY", rate: 55 },
+  { name: "400PG SL SMALL GHATTA COPY", rate: 60 },
+  { name: "BC 24 SHEEL LINE RIM", rate: 650 },
+  { name: "BC 24 SHEEL SAFEED RIM", rate: 650 },
+  { name: "BC 20 SHEET LINE RIM", rate: 560 },
+  { name: "BC 20 SHEET 4L LINE RIM", rate: 560 },
+  { name: "BC 20 SHEET SQ LINE RIM", rate: 560 },
+  { name: "BC 20 SHEET SAFEED RIM", rate: 560 },
+  { name: "BUDGET 4L 200PG SCIENCE GEOGRAPHY", rate: 80 },
+  { name: "BUDGET ES 200PG SCIENCE GEOGRAPHY", rate: 80 },
+  { name: "BUDGET US 200PG SCIENCE GEOGRAPHY", rate: 80 },
+  { name: "BUDGET 4L 300PG SCIENCE GEOGRAPHY", rate: 110 },
+  { name: "BUDGET ES 300PG SCIENCE GEOGRAPHY", rate: 110 },
+  { name: "BUDGET US 300PG SCIENCE GEOGRAPHY", rate: 110 },
+  { name: "SALMAN 36PG CARD REGISTER", rate: 40 },
+  { name: "SALMAN 56PG CARD REGISTER", rate: 50 },
+  { name: "SALMAN 76PG CARD REGISTER", rate: 60 },
+  { name: "SALMAN 100PG CARD REGISTER", rate: 75 },
+  { name: "SALMAN 132PG CARD REGISTER", rate: 100 },
+  { name: "SALMAN 200PG CARD REGISTER", rate: 120 },
+  
+
+];
+
+// Save to localStorage
+localStorage.setItem('am_products', JSON.stringify(products));
+}
+
+    const saveAll = ()=> {
+  localStorage.setItem('am_products', JSON.stringify(state.products));
+  localStorage.setItem('am_customers', JSON.stringify(state.customers));
+  localStorage.setItem('am_invoices', JSON.stringify(state.invoices));
+};
+// ---------------- BACKUP (EXPORT) ----------------
+$('backupBtn').onclick = () => {
+  const backup = {
+    products: state.products,
+    customers: state.customers,
+    invoices: state.invoices
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `al_madina_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+};
+
+// ---------------- IMPORT (RESTORE) ----------------
+$('importBtn').onclick = () => $('importFile').click();
+
+$('importFile').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.products && data.customers && data.invoices) {
+        if (confirm('⚠️ All current data will be replaced. Continue?')) {
+          state.products = data.products;
+          state.customers = data.customers;
+          state.invoices = data.invoices;
+          saveAll();
+          alert('✅ Backup imported successfully!');
+          renderAll();
+        }
+      } else {
+        alert('❌ Invalid backup file.');
+      }
+    } catch (err) {
+      alert('❌ Error reading backup file.');
+    }
+  };
+  reader.readAsText(file);
+};
+
+$('enterBtn').addEventListener('click', ()=> { $('landing').style.display='none'; $('app').style.display='flex'; renderAll(); });
+const pages = { invoice: $('page-invoice'), products: $('page-products'), customers: $('page-customers'), saved: $('page-saved') };
+function showPage(name){
+  Object.values(pages).forEach(p=>p.style.display='none');
+  pages[name].style.display='block';
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  $('nav-'+name).classList.add('active');
+}
+$('nav-invoice').onclick = ()=>showPage('invoice');
+$('nav-products').onclick = ()=>showPage('products');
+$('nav-customers').onclick = ()=>showPage('customers');
+$('nav-saved').onclick = ()=>{ showPage('saved'); renderSavedInvoices(); };
+
+function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
+function formatNumber(v,noDecimalIfInteger=false){ if(v==null || v==='') return ''; const n=Number(v); if(noDecimalIfInteger && Number.isInteger(n)) return n; return n.toFixed(2); }
+
+// --- PRODUCTS ---
+function renderProducts(){
+  const tb = document.querySelector('#productTable tbody'); tb.innerHTML='';
+  state.products.forEach((p,i)=>{
+    tb.innerHTML += `<tr data-i="${i}">
+      <td>${i+1}</td>
+      <td><span class="product-name">${escapeHtml(p.name)}</span></td>
+      <td><span class="product-rate">${formatNumber(p.rate)}</span></td>
+      <td><button class="btn edit-btn" data-i="${i}">Edit</button></td>
+      <td><button class="delete-btn" data-i="${i}">Del</button></td>
+    </tr>`;
+  });
+  tb.querySelectorAll('.delete-btn').forEach(b=>{ b.onclick = e=>{ const i = Number(e.target.dataset.i); if(confirm('Are you sure to delete this product?')){ state.products.splice(i,1); saveAll(); renderProducts(); } }; });
+  tb.querySelectorAll('.edit-btn').forEach(b=>{
+    b.onclick = e=>{
+      const i = Number(e.target.dataset.i); 
+      const row = tb.querySelector(`tr[data-i="${i}"]`); 
+      const nameSpan = row.querySelector('.product-name'); 
+      const rateSpan = row.querySelector('.product-rate'); 
+      const currentName = state.products[i].name; 
+      const currentRate = state.products[i].rate; 
+      nameSpan.innerHTML = `<input type="text" class="edit-name" value="${escapeHtml(currentName)}" style="width:100%">`;
+      rateSpan.innerHTML = `<input type="number" class="edit-rate" value="${formatNumber(currentRate)}" style="width:80px">`; 
+      b.style.display='none'; 
+      const saveBtn = document.createElement('button'); saveBtn.className='btn'; saveBtn.innerText='Save';
+      saveBtn.onclick = ()=>{
+        const newName = row.querySelector('.edit-name').value.trim();
+        const newRate = parseFloat(row.querySelector('.edit-rate').value)||0;
+        if(newName.length){ state.products[i].name=newName; state.products[i].rate=newRate; saveAll(); renderProducts(); }
+        else { alert('Product name cannot be empty'); }
+      };
+      row.querySelector('td:nth-child(4)').appendChild(saveBtn);
+    };
+  });
+}
+$('addProductBtn').onclick = ()=>{ const name=$('newProductName').value.trim(); const rate=parseFloat($('newProductRate').value)||0; if(name.length){ state.products.push({name,rate}); saveAll(); $('newProductName').value=''; $('newProductRate').value=''; renderProducts(); } else{ alert('Product name cannot be empty'); } };
+
+// --- CUSTOMERS ---
+function renderCustomerOptions(){
+  const s=$('invoiceCustomer'); s.innerHTML='<option value="">Select Customer</option>';
+  state.customers.forEach((c,i)=> s.innerHTML += `<option value="${i}">${escapeHtml(c.name)} (${escapeHtml(c.phone)})</option>`);
+}
+function renderCustomers(){
+  const tb=document.querySelector('#customerTable tbody'); tb.innerHTML='';
+  state.customers.forEach((c,i)=>{ 
+    tb.innerHTML += `<tr><td>${i+1}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.city)}</td><td>${escapeHtml(c.phone)}</td><td><button class="delete-btn" data-i="${i}">Del</button></td></tr>`;
+  });
+  tb.querySelectorAll('button.delete-btn').forEach(b=>{ b.onclick = e => { state.customers.splice(e.target.dataset.i,1); saveAll(); renderCustomers(); renderCustomerOptions(); }; });
+}
+$('addCustomerBtn').onclick = () => {
+    const name = $('newCustomerName').value.trim();
+    const city = $('newCustomerCity').value.trim();
+    const phone = $('newCustomerPhone').value.trim();
+
+    if (!name) {
+        alert('Customer name nahi diya gaya');
+        return;
+    }
+
+    state.customers.push({ name, city, phone });
+    saveAll();
+
+    $('newCustomerName').value = '';
+    $('newCustomerCity').value = '';
+    $('newCustomerPhone').value = '';
+
+    renderCustomers();
+    renderCustomerOptions();
+};
+
+// --- CUSTOMER SELECT ---
+// Ye code invoiceCustomer select me onchange me add karenge
+$('invoiceCustomer').onchange = () => {
+    const idx = $('invoiceCustomer').value;
+    if(idx !== '') {
+        const cust = state.customers[idx];
+        $('invoiceCity').value = cust.city;
+        $('invoicePhone').value = cust.phone;
+    } else {
+        $('invoiceCity').value = '';
+        $('invoicePhone').value = '';
+    }
+};
+
+// --- INVOICE ---
+// --- AUTO-FILL RATE FROM PRODUCT LIST ---
+function getRateFromProductList(productName) {
+  const p = state.products.find(x => 
+    x.name.trim().toLowerCase() === productName.trim().toLowerCase()
+  );
+  return p ? parseFloat(p.rate) || 0 : 0;
+}
+
+function renderInvoice(){
+  const tb=document.querySelector('#invoiceTable tbody'); tb.innerHTML=''; let total=0;
+  state.invoiceItems.forEach((it,idx)=>{
+    const line=Number(it.rate||0)*Number(it.qty||0); total+=line;
+    tb.innerHTML += `<tr data-idx="${idx}">
+      <td class="center">${idx+1}</td>
+      <td>${escapeHtml(it.name)}</td>
+      <td class="right"><input class="inline-input rate-input" data-idx="${idx}" value="${it.rate!==undefined?it.rate:''}" /></td>
+      <td class="center"><input class="inline-input qty-input" data-idx="${idx}" value="${it.qty!==undefined?it.qty:''}" /></td>
+      <td class="right line-total">${formatNumber(line)}</td>
+      <td class="center"><button class="delete-btn" data-i="${idx}">X</button></td>
+    </tr>`;
+  });
+  $('total').innerText=total.toFixed(2);
+
+  document.querySelectorAll('#invoiceTable tbody button.delete-btn').forEach(b=>{ b.onclick = e=>{ const i=Number(e.target.dataset.i); state.invoiceItems.splice(i,1); renderInvoice(); }; });
+  document.querySelectorAll('.rate-input').forEach(inp=>{
+    inp.onchange=inp.onblur=()=>{ const idx=Number(inp.dataset.idx); state.invoiceItems[idx].rate=parseFloat(inp.value)||0; updateLineAndTotal(idx); };
+    inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } };
+  });
+  document.querySelectorAll('.qty-input').forEach(inp=>{
+    inp.onchange=inp.onblur=()=>{ const idx=Number(inp.dataset.idx); state.invoiceItems[idx].qty=parseFloat(inp.value)||0; updateLineAndTotal(idx); };
+    inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } };
+  });
+}
+function updateLineAndTotal(idx){
+  const it=state.invoiceItems[idx]; const line=Number(it.rate||0)*Number(it.qty||0);
+  const row=document.querySelector(`#invoiceTable tbody tr[data-idx="${idx}"]`);
+  if(row){ const lineTd=row.querySelector('.line-total'); if(lineTd) lineTd.innerText=formatNumber(line); }
+  let total=0; state.invoiceItems.forEach(i=>total+=(Number(i.rate||0)*Number(i.qty||0))); $('total').innerText=total.toFixed(2);
+}
+
+function tryParseNumber(s){ const n=parseFloat(s); return isNaN(n)?0:n; }
+function parsePasteText(text){
+  const out=[]; const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l.length);
+  lines.forEach(line=>{
+    let partsTab=line.split(/\t+/); let partsComma=line.split(','); let parts;
+    if(partsTab.length>1) parts=partsTab; else if(partsComma.length>1) parts=partsComma; else { parts=line.split(/\s{2,}/); if(parts.length===1) parts=line.split(/\s+/); }
+    parts=parts.map(p=>p.trim()).filter((p,i)=>!(i===0 && p===''));
+    if(parts.length>=1 && /^[0-9]+$/.test(parts[0])) parts.shift();
+    if(parts.length>=1 && /^[0-9]+\.$/.test(parts[0])) parts.shift();
+    const desc=parts[0]||''; let rate=0, qty=0;
+    if(parts.length>=3){ rate=tryParseNumber(parts[1]); qty=tryParseNumber(parts[2]); } else if(parts.length===2){ rate=tryParseNumber(parts[1]); }
+    if (!rate || rate === 0) rate = getRateFromProductList(desc);
+out.push({ name: desc, rate: isNaN(rate)?0:rate, qty: isNaN(qty)?1:qty });
+
+  });
+  return out;
+}
+
+$('parseBulk').onclick=()=>{ state.invoiceItems.push(...parsePasteText($('bulkPaste').value)); renderInvoice(); };
+$('clearBulk').onclick=()=>$('bulkPaste').value='';
+$('addToInvoice').onclick=()=>{
+  const name = $('manualProductName').value.trim();
+  let rate = parseFloat($('manualProductRate').value);
+
+  // 🔹 Auto pick rate from product list if blank or zero
+  if (!rate || rate === 0) {
+    rate = getRateFromProductList(name);
+  }
+
+  const qty = parseFloat($('manualProductQty').value) || 1;
+
+  if (name.length) {
+    state.invoiceItems.push({ name, rate, qty });
+    renderInvoice();
+    $('manualProductName').value = '';
+    $('manualProductRate').value = '';
+    $('manualProductQty').value = '';
+  }
+
+};
+
+$('saveInvoice').onclick=()=>{
+  if(state.invoiceItems.length===0){ alert('Invoice is empty!'); return; }
+  const invoice={
+    no:$('invoiceNumber').value||'NA',
+    date:$('invoiceDate').value||new Date().toISOString().slice(0,10),
+    customer:$('invoiceCustomer').selectedIndex>0?state.customers[$('invoiceCustomer').value].name:$('invoiceCustomer').value,
+    city:$('invoiceCity').value,
+    phone:$('invoicePhone').value,
+    collector:$('invoiceCollector').value,
+    items:JSON.parse(JSON.stringify(state.invoiceItems)),
+    total:parseFloat($('total').innerText)||0
+  };
+  state.invoices.push(invoice); saveAll(); state.invoiceItems=[]; renderInvoice(); alert('Invoice saved!');
+};
+
+$('printInvoice').onclick=()=>{
+  const sizeOrient=$('printSize').value; const pr=$('printArea');
+  pr.innerHTML=`<h3 style="text-align:center">AL MADINA WAREHOUSE</h3>`;
+  pr.innerHTML+=`<div>Invoice No: ${escapeHtml($('invoiceNumber').value)}<br>Date: ${escapeHtml($('invoiceDate').value)}</div>`;
+  pr.innerHTML+=`<div>Customer: ${escapeHtml($('invoiceCustomer').selectedIndex>0?state.customers[$('invoiceCustomer').value].name:$('invoiceCustomer').value)}<br>City: ${escapeHtml($('invoiceCity').value)}<br>Phone: ${escapeHtml($('invoicePhone').value)}<br>Collector: ${escapeHtml($('invoiceCollector').value)}</div>`;
+  let tbl=`<table class="print-table"><tr><th>S.No</th><th>Description</th><th>Rate</th><th>Qty</th><th>Total</th></tr>`;
+  state.invoiceItems.forEach((it,i)=>{ const line=(Number(it.rate)||0)*(Number(it.qty)||0); tbl+=`<tr><td>${i+1}</td><td>${escapeHtml(it.name)}</td><td>${formatNumber(it.rate)}</td><td>${formatNumber(it.qty,true)}</td><td>${formatNumber(line)}</td></tr>`; });
+  tbl+=`<tr><td colspan="4" class="right">Total</td><td>${$('total').innerText}</td></tr></table>`; pr.innerHTML+=tbl;
+  let styleEl=document.getElementById('printStyleDynamic'); if(!styleEl){ styleEl=document.createElement('style'); styleEl.id='printStyleDynamic'; document.head.appendChild(styleEl); }
+  let [size,orient]=sizeOrient.split('-'); styleEl.innerHTML=`@page { size: ${size} ${orient}; margin:10mm; }`;
+  pr.style.display='block'; window.print(); pr.style.display='none';
+};
+
+// --- SAVED INVOICES ---
+function renderSavedInvoices(filteredInvoices){
+  const invoicesToShow=filteredInvoices||state.invoices;
+  const tb=document.querySelector('#savedTable tbody'); tb.innerHTML='';
+  invoicesToShow.forEach((inv,i)=>{
+    tb.innerHTML+=`<tr>
+      <td>${i+1}</td>
+      <td>${escapeHtml(inv.no)}</td>
+      <td>${escapeHtml(inv.date)}</td>
+      <td>${escapeHtml(inv.customer)}</td>
+      <td>${formatNumber(inv.total)}</td>
+      <td class="center"><button class="btn preview-btn" data-i="${i}">Preview</button></td>
+      <td class="center"><button class="btn edit-btn" data-i="${i}">Edit</button></td>
+      <td class="center"><button class="delete-btn" data-i="${i}">Del</button></td>
+    </tr>`;
+  });
+  tb.querySelectorAll('.delete-btn').forEach(b=>{ b.onclick=e=>{ const i=e.target.dataset.i; if(confirm('Delete this invoice?')){ state.invoices.splice(i,1); saveAll(); renderSavedInvoices(); } }; });
+  tb.querySelectorAll('.preview-btn').forEach(b=>{ b.onclick=e=>{ const i=e.target.dataset.i; state.invoiceItems=JSON.parse(JSON.stringify(state.invoices[i].items)); $('invoiceNumber').value=state.invoices[i].no; $('invoiceDate').value=state.invoices[i].date; renderInvoice(); showPage('invoice'); } });
+  tb.querySelectorAll('.edit-btn').forEach(b=>{ b.onclick=e=>{ const i=e.target.dataset.i; state.invoiceItems=JSON.parse(JSON.stringify(state.invoices[i].items)); $('invoiceNumber').value=state.invoices[i].no; $('invoiceDate').value=state.invoices[i].date; $('invoiceCustomer').value=state.customers.findIndex(c=>c.name===state.invoices[i].customer); renderInvoice(); showPage('invoice'); } });
+  let totalSum = 0;
+  invoicesToShow.forEach(inv => { totalSum += parseFloat(inv.total) || 0; });
+  $('savedTotalBox').innerText = 'Total : ' + totalSum.toFixed(2);
+}
+$('searchInvoices').onclick=()=>{
+  const name=$('searchCustomer').value.trim().toLowerCase();
+  const city=$('searchCity').value.trim().toLowerCase();
+  const from=$('searchFrom').value; const to=$('searchTo').value;
+  const filtered=state.invoices.filter(inv=>{
+    if(name && !inv.customer.toLowerCase().includes(name)) return false;
+    if(city && !inv.city.toLowerCase().includes(city)) return false;
+    if(from && inv.date<from) return false;
+    if(to && inv.date>to) return false;
+    return true;
+  });
+  renderSavedInvoices(filtered);
+};
+$('clearSearch').onclick=()=>{ $('searchCustomer').value=''; $('searchCity').value=''; $('searchFrom').value=''; $('searchTo').value=''; renderSavedInvoices(); };
+
+// --- INITIAL RENDER ---
+function renderAll(){ renderProducts(); renderCustomers(); renderCustomerOptions(); renderInvoice(); renderSavedInvoices(); }
+// ---------------- POPUP PREVIEW ----------------
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('preview-btn')) {
+    const i = e.target.dataset.i;
+    const inv = state.invoices[i];
+    if (!inv) return alert('Invoice not found.');
+
+    // Popup window open karo
+    const popup = window.open('', '_blank', 'width=850,height=900,scrollbars=yes');
+    popup.document.write(`
+      <html>
+      <head>
+        <title>Invoice Preview - ${inv.customer}</title>
+        <style>
+          body { font-family: Arial; padding: 20px; }
+          h2 { text-align: center; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th, td { border: 1px solid #999; padding: 8px; text-align: left; }
+          th { background: #f2f2f2; }
+          .total { font-weight: bold; text-align: right; }
+        </style>
+      </head>
+      <body>
+        <h2>AL MADINA WAREHOUSE</h2>
+        <p><b>Invoice No:</b> ${inv.no}</p>
+        <p><b>Date:</b> ${inv.date}</p>
+        <p><b>Customer:</b> ${inv.customer}</p>
+        <p><b>City:</b> ${inv.city || ''}</p>
+        <p><b>Phone:</b> ${inv.phone || ''}</p>
+        <table>
+          <tr><th>S.No</th><th>Item</th><th>Rate</th><th>Qty</th><th>Amount</th></tr>
+          ${inv.items.map((it, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${it.name}</td>
+              <td>${it.rate}</td>
+              <td>${it.qty}</td>
+              <td>${(it.rate * it.qty).toFixed(2)}</td>
+            </tr>`).join('')}
+          <tr><td colspan="4" class="total">Total:</td><td class="total">${inv.total.toFixed(2)}</td></tr>
+        </table>
+      </body>
+      </html>
+    `);
+    popup.document.close();
+  }
+});
+
+</script>
+</body>
+</html>
